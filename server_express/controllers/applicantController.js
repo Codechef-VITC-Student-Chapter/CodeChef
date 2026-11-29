@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const Applicant = require("../models/Applicant");
 
 const COMMON_FIELDS = [
@@ -202,11 +203,27 @@ const bulkUpdateApplicantStatus = async (req, res) => {
   }
 };
 
+// Authenticated (Super Admin only): Hard-delete an applicant permanently
+const deleteApplicant = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ error: "Invalid applicant ID" });
+    }
+    const applicant = await Applicant.findByIdAndDelete(req.params.id);
+    if (!applicant) return res.status(404).json({ error: "Applicant not found" });
+    return res.status(200).json({ _id: req.params.id, deleted: true });
+  } catch (err) {
+    console.error("Delete applicant error:", err);
+    return res.status(500).json({ error: "Internal Server Error" });
+  }
+};
+
 module.exports = {
   saveApplicant,
   getPublicEntries,
   getApplicants,
   deactivateApplicant,
+  deleteApplicant,
   updateApplicantStatus,
   bulkUpdateApplicantStatus,
 };

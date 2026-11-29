@@ -5,6 +5,7 @@ const {
   getPublicEntries,
   getApplicants,
   deactivateApplicant,
+  deleteApplicant,
   updateApplicantStatus,
   bulkUpdateApplicantStatus,
 } = require("../controllers/applicantController");
@@ -19,5 +20,6 @@ router.get("/", authenticate, getApplicants);
 router.patch("/bulk-status", authenticate, bulkUpdateApplicantStatus);
 router.patch("/:id/status", authenticate, updateApplicantStatus);
 router.patch("/:id/deactivate", authenticate, requireSuperAdmin, deactivateApplicant);
+router.delete("/:id", authenticate, requireSuperAdmin, deleteApplicant);
 
 module.exports = router;

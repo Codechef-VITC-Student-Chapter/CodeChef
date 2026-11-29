@@ -34,15 +34,14 @@ interface Admin {
 
 interface Props {
   admins: Admin[];
-  token: string;
+  token?: string;
   onClose: () => void;
   onAdminsChange: (admins: Admin[]) => void;
 }
 
-const EXPRESS_BASE_URL = process.env.NEXT_PUBLIC_EXPRESS_API_URL || "http://localhost:4002";
+const ADMIN_API_BASE = "/api/admin";
 
-export default function ManageAdminsModal({ admins, token, onClose, onAdminsChange }: Props) {
-  const [localAdmins, setLocalAdmins] = useState<Admin[]>(admins);
+export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [department, setDepartment] = useState(DEPARTMENTS[0].value);
@@ -50,6 +49,7 @@ export default function ManageAdminsModal({ admins, token, onClose, onAdminsChan
   const [toggling, setToggling] = useState<string | null>(null);
   const [formError, setFormError] = useState("");
   const [formSuccess, setFormSuccess] = useState("");
+  const [toggleError, setToggleError] = useState("");
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault();
@@ -61,11 +61,10 @@ export default function ManageAdminsModal({ admins, token, onClose, onAdminsChan
     }
     setSubmitting(true);
     try {
-      const res = await fetch(`${EXPRESS_BASE_URL}/api/auth/register`, {
+      const res = await fetch(`${ADMIN_API_BASE}/admins/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ email, password, department }),
       });
@@ -75,8 +74,7 @@ export default function ManageAdminsModal({ admins, token, onClose, onAdminsChan
         return;
       }
       const newAdmin: Admin = data;
-      const updated = [newAdmin, ...localAdmins];
-      setLocalAdmins(updated);
+      const updated = [newAdmin, ...admins];
       onAdminsChange(updated);
       setEmail("");
       setPassword("");
@@ -91,18 +89,22 @@ export default function ManageAdminsModal({ admins, token, onClose, onAdminsChan
 
   async function handleToggle(id: string) {
     setToggling(id);
+    setToggleError("");
     try {
-      const res = await fetch(`${EXPRESS_BASE_URL}/api/auth/admins/${id}/toggle`, {
+      const res = await fetch(`${ADMIN_API_BASE}/admins/${id}/toggle`, {
         method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
       });
-      if (!res.ok) return;
       const data = await res.json().catch(() => ({}));
-      const updated = localAdmins.map((a) =>
+      if (!res.ok || typeof data.isActive !== "boolean") {
+        setToggleError(data.error || "Failed to update admin status.");
+        return;
+      }
+      const updated = admins.map((a) =>
         a._id === id ? { ...a, isActive: data.isActive } : a
       );
-      setLocalAdmins(updated);
       onAdminsChange(updated);
+    } catch {
+      setToggleError("Network error while updating admin status.");
     } finally {
       setToggling(null);
     }
@@ -207,15 +209,20 @@ export default function ManageAdminsModal({ admins, token, onClose, onAdminsChan
               className="text-lg text-black uppercase tracking-widest mb-3"
               style={{ fontFamily: "var(--font-bebas)" }}
             >
-              Existing Admins ({localAdmins.length})
+              Existing Admins ({admins.length})
             </h3>
-            {localAdmins.length === 0 ? (
+            {toggleError && (
+              <div className="border-2 border-red-500 rounded-[8px] px-3 py-2 bg-red-50 mb-3">
+                <p className="text-sm text-red-600 font-sans">{toggleError}</p>
+              </div>
+            )}
+            {admins.length === 0 ? (
               <div className="border-2 border-black rounded-[10px] px-4 py-6 text-center text-gray-400 font-sans text-sm">
                 No admins created yet.
               </div>
             ) : (
               <div className="flex flex-col gap-2">
-                {localAdmins.map((admin) => (
+                {admins.map((admin) => (
                   <div
                     key={admin._id}
                     className="border-2 border-black rounded-[10px] px-4 py-3 flex items-center justify-between gap-3 shadow-[2px_2px_0px_rgba(0,0,0,1)]"
