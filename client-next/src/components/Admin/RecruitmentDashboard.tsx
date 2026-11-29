@@ -33,6 +33,7 @@ import {
   CheckCheck,
   Maximize2,
   Minimize2,
+  Trash2,
 } from "lucide-react";
 
 const GithubIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
@@ -180,8 +181,8 @@ interface Session {
   department: string | null;
 }
 
-const EXPRESS_BASE_URL =
-  process.env.NEXT_PUBLIC_EXPRESS_API_URL || "http://localhost:4002";
+// All mutating calls go through Next.js API proxy routes (server-side) to avoid CORS issues.
+const PROXY_BASE = "/api/admin";
 
 // ─── URL Sanitizer & Link Detection Helpers ─────────────────────────────────
 function formatUrl(url: unknown): string {
@@ -319,8 +320,23 @@ export default function RecruitmentDashboard({
     type: "success" | "error" | "info";
     message: string;
   } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<Applicant | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const isSuperAdmin = session.role === "super_admin";
+
+  // Sync state when server component refreshes (e.g., department switch or router.refresh)
+  const [prevInitialApplicants, setPrevInitialApplicants] = useState(initialApplicants);
+  if (initialApplicants !== prevInitialApplicants) {
+    setPrevInitialApplicants(initialApplicants);
+    setApplicants(initialApplicants);
+  }
+
+  const [prevActiveDept, setPrevActiveDept] = useState(activeDept);
+  if (activeDept !== prevActiveDept) {
+    setPrevActiveDept(activeDept);
+    setSelectedDept(activeDept);
+  }
 
   // Auto-dismiss toast after 4s
   useEffect(() => {
@@ -382,16 +398,20 @@ export default function RecruitmentDashboard({
     setNotesDraft(applicant.evaluationNotes || "");
   }
 
-  // Escape key closes drawer
+  // Escape key closes delete confirmation overlay first, or drawer
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
-        setSelectedApplicant(null);
+        if (deleteConfirm && !deleting) {
+          setDeleteConfirm(null);
+        } else if (!deleteConfirm) {
+          setSelectedApplicant(null);
+        }
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [deleteConfirm, deleting]);
 
   // Columns for current department view
   const deptCols =
@@ -594,6 +614,9 @@ export default function RecruitmentDashboard({
     if (e) e.stopPropagation();
     setUpdatingId(applicantId);
 
+    const previousApplicants = applicants;
+    const previousSelected = selectedApplicant;
+
     // Optimistic UI update
     setApplicants((prev) =>
       prev.map((a) =>
@@ -622,11 +645,10 @@ export default function RecruitmentDashboard({
     }
 
     try {
-      const res = await fetch(`${EXPRESS_BASE_URL}/api/applicants/${applicantId}/status`, {
+      const res = await fetch(`${PROXY_BASE}/applicants/${applicantId}/status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ status: newStatus }),
       });
@@ -636,7 +658,7 @@ export default function RecruitmentDashboard({
         throw new Error(err.error || "Failed to update status");
       }
 
-      const targetApplicant = applicants.find((a) => a._id === applicantId);
+      const targetApplicant = previousApplicants.find((a) => a._id === applicantId);
       const name = targetApplicant?.name || "Candidate";
       setToast({
         type: "success",
@@ -644,8 +666,9 @@ export default function RecruitmentDashboard({
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Network error";
+      setApplicants(previousApplicants);
+      setSelectedApplicant(previousSelected);
       setToast({ type: "error", message: msg });
-      // Revert if failed
       startTransition(() => router.refresh());
     } finally {
       setUpdatingId(null);
@@ -658,12 +681,11 @@ export default function RecruitmentDashboard({
     setSavingNotes(true);
     try {
       const res = await fetch(
-        `${EXPRESS_BASE_URL}/api/applicants/${selectedApplicant._id}/status`,
+        `${PROXY_BASE}/applicants/${selectedApplicant._id}/status`,
         {
           method: "PATCH",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
             status: selectedApplicant.status || "PENDING",
@@ -710,6 +732,7 @@ export default function RecruitmentDashboard({
     }
 
     setBulkUpdating(true);
+    const previousApplicants = applicants;
 
     // Optimistic UI update
     setApplicants((prev) =>
@@ -726,11 +749,10 @@ export default function RecruitmentDashboard({
     );
 
     try {
-      const res = await fetch(`${EXPRESS_BASE_URL}/api/applicants/bulk-status`, {
+      const res = await fetch(`${PROXY_BASE}/applicants/bulk-status`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ ids: selectedIds, status: newStatus }),
       });
@@ -747,6 +769,7 @@ export default function RecruitmentDashboard({
       setSelectedIds([]);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Bulk update failed";
+      setApplicants(previousApplicants);
       setToast({ type: "error", message: msg });
       startTransition(() => router.refresh());
     } finally {
@@ -781,9 +804,9 @@ export default function RecruitmentDashboard({
       return;
 
     try {
-      const res = await fetch(`${EXPRESS_BASE_URL}/api/applicants/${id}/deactivate`, {
+      const res = await fetch(`${PROXY_BASE}/applicants/${id}/deactivate`, {
         method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {},
       });
       if (!res.ok) throw new Error("Failed to archive applicant");
 
@@ -793,6 +816,32 @@ export default function RecruitmentDashboard({
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error archiving";
       setToast({ type: "error", message: msg });
+    }
+  }
+
+  // ─── Hard Delete Applicant (Super Admin Only) ─────────────────────────────
+  async function handleDeleteApplicant() {
+    if (!deleteConfirm) return;
+    setDeleting(true);
+    try {
+      const res = await fetch(`${PROXY_BASE}/applicants/${deleteConfirm._id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error || "Failed to delete applicant");
+      }
+
+      setApplicants((prev) => prev.filter((a) => a._id !== deleteConfirm._id));
+      setSelectedIds((prev) => prev.filter((id) => id !== deleteConfirm._id));
+      if (selectedApplicant?._id === deleteConfirm._id) setSelectedApplicant(null);
+      setToast({ type: "success", message: `${deleteConfirm.name} has been permanently deleted.` });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error deleting applicant";
+      setToast({ type: "error", message: msg });
+    } finally {
+      setDeleting(false);
+      setDeleteConfirm(null);
     }
   }
 
@@ -1531,6 +1580,20 @@ export default function RecruitmentDashboard({
                           >
                             <Eye className="w-3.5 h-3.5 text-black" />
                           </button>
+
+                          {/* Delete Button — Super Admin only */}
+                          {isSuperAdmin && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeleteConfirm(applicant);
+                              }}
+                              title="Delete Candidate Permanently"
+                              className="p-1.5 rounded-[6px] border-2 border-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 transition-all shadow-[2px_2px_0px_#881337] cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -2090,8 +2153,20 @@ export default function RecruitmentDashboard({
                 )}
               </div>
 
-              {/* Archive Candidate Action */}
-              <div className="pt-2 pb-6 flex justify-end shrink-0">
+              {/* Archive / Delete Candidate Actions */}
+              <div className="pt-2 pb-6 flex items-center justify-between gap-4 flex-wrap shrink-0">
+                {isSuperAdmin ? (
+                  <button
+                    type="button"
+                    onClick={() => setDeleteConfirm(selectedApplicant)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border-2 border-rose-700 bg-rose-50 hover:bg-rose-600 hover:text-white text-rose-700 text-xs font-bold uppercase tracking-wider shadow-[2px_2px_0px_#881337] transition-all cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Delete Candidate Permanently
+                  </button>
+                ) : (
+                  <span />
+                )}
                 <button
                   type="button"
                   onClick={(e) => handleArchiveApplicant(selectedApplicant._id, e)}
@@ -2100,6 +2175,77 @@ export default function RecruitmentDashboard({
                   Archive candidate from active recruitment list
                 </button>
               </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Delete Confirmation Overlay (Super Admin Only) ─────────────── */}
+      {deleteConfirm && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+          onClick={() => !deleting && setDeleteConfirm(null)}
+        >
+          <div
+            className="w-full max-w-md bg-white border-2 border-black rounded-[16px] shadow-[8px_8px_0px_rgba(0,0,0,1)] p-6 flex flex-col gap-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Icon + Title */}
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-[10px] bg-rose-100 border-2 border-rose-700 flex items-center justify-center shadow-[2px_2px_0px_#881337] shrink-0">
+                <Trash2 className="w-6 h-6 text-rose-700" />
+              </div>
+              <div>
+                <h2
+                  className="text-2xl text-black uppercase tracking-widest font-black leading-tight"
+                  style={{ fontFamily: "var(--font-bebas)" }}
+                >
+                  Delete Candidate?
+                </h2>
+                <p className="text-xs text-slate-500 font-medium font-sans mt-0.5">
+                  This action is permanent and cannot be undone.
+                </p>
+              </div>
+            </div>
+
+            {/* Candidate Info */}
+            <div className="border-2 border-black rounded-[10px] px-4 py-3 bg-rose-50 shadow-[2px_2px_0px_#000]">
+              <p className="text-sm font-bold text-black font-sans">{deleteConfirm.name}</p>
+              <p className="text-xs text-slate-600 font-mono mt-0.5">{deleteConfirm.reg_no} · {deleteConfirm.vit_email}</p>
+              <p className="text-xs text-slate-500 font-sans mt-0.5">
+                Dept: {DEPT_LABEL[deleteConfirm.department] || deleteConfirm.department}
+              </p>
+            </div>
+
+            {/* Warning */}
+            <div className="flex items-start gap-2 border-2 border-amber-500 rounded-[8px] px-3 py-2.5 bg-amber-50">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <p className="text-xs text-amber-800 font-semibold font-sans">
+                All application data, evaluation notes, and status history for this candidate will be permanently removed from the database.
+              </p>
+            </div>
+
+            {/* Action Buttons */}
+            <div className="flex items-center gap-3 justify-end">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirm(null)}
+                disabled={deleting}
+                className="border-2 border-black rounded-[8px] px-5 py-2 text-sm font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-black transition-colors shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] disabled:opacity-50 cursor-pointer"
+                style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteApplicant}
+                disabled={deleting}
+                className="inline-flex items-center gap-2 border-2 border-rose-700 rounded-[8px] px-5 py-2 text-sm font-bold uppercase tracking-wider bg-rose-600 text-white hover:bg-rose-700 transition-colors shadow-[2px_2px_0px_#881337] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_#881337] disabled:opacity-60 cursor-pointer"
+                style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+              >
+                <Trash2 className="w-4 h-4" />
+                {deleting ? "Deleting..." : "Yes, Delete Permanently"}
+              </button>
             </div>
           </div>
         </div>
