@@ -845,8 +845,8 @@ export default function RecruitmentDashboard({
     }
   }
 
-  // Helper to safely render cell links or text with word breaking
-  function renderCellContent(val: unknown) {
+  // Helper to safely render cell links or text (ellipsized in table cells, full wrap in drawer)
+  function renderCellContent(val: unknown, truncateText = false) {
     if (val === null || val === undefined || val === "") return "—";
     const str = String(val).trim();
     if (isUrlLike(str)) {
@@ -857,11 +857,21 @@ export default function RecruitmentDashboard({
           target="_blank"
           rel="noopener noreferrer"
           onClick={(e) => e.stopPropagation()}
-          className="inline-flex items-center gap-1 text-[#2563EB] font-bold underline hover:text-black transition-colors break-all"
+          className="inline-flex items-center gap-1 text-[#2563EB] font-bold underline hover:text-black transition-colors whitespace-nowrap"
         >
           <span>Open Link</span>
           <ExternalLink className="w-3 h-3 shrink-0" />
         </a>
+      );
+    }
+    if (truncateText) {
+      return (
+        <span
+          title={str}
+          className="block max-w-[170px] sm:max-w-[200px] truncate text-xs text-slate-700"
+        >
+          {str}
+        </span>
       );
     }
     return (
@@ -872,23 +882,25 @@ export default function RecruitmentDashboard({
   }
 
   return (
-    <div className="flex flex-col gap-7 pb-16">
+    <div className="flex flex-col gap-5 sm:gap-7 pb-16 min-w-0">
       {/* ── Toast Notification ────────────────────────────────────────── */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 rounded-[10px] border-2 border-black bg-white shadow-[4px_4px_0px_#000] animate-bounce font-sans text-sm font-bold">
-          {toast.type === "success" && (
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-          )}
-          {toast.type === "error" && (
-            <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          )}
-          {toast.type === "info" && (
-            <Sparkles className="w-5 h-5 text-blue-600 shrink-0" />
-          )}
-          <span>{toast.message}</span>
+        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 sm:max-w-sm z-50 flex items-center justify-between gap-3 px-4 py-3 rounded-[10px] border-2 border-black bg-white shadow-[4px_4px_0px_#000] font-sans text-xs sm:text-sm font-bold">
+          <div className="flex items-center gap-2.5 min-w-0">
+            {toast.type === "success" && (
+              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+            )}
+            {toast.type === "error" && (
+              <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
+            )}
+            {toast.type === "info" && (
+              <Sparkles className="w-5 h-5 text-blue-600 shrink-0" />
+            )}
+            <span className="break-words">{toast.message}</span>
+          </div>
           <button
             onClick={() => setToast(null)}
-            className="ml-2 text-slate-400 hover:text-black"
+            className="ml-1 text-slate-400 hover:text-black shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -896,16 +908,16 @@ export default function RecruitmentDashboard({
       )}
 
       {/* ── Page Title Row ────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-center justify-between gap-4 pb-2 border-b-2 border-black/10">
-        <div>
-          <div className="flex items-center gap-3">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 pb-3 border-b-2 border-black/10">
+        <div className="min-w-0">
+          <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
             <h1
-              className="text-4xl sm:text-5xl text-black uppercase tracking-widest font-black"
+              className="text-3xl sm:text-5xl text-black uppercase tracking-widest font-black leading-none"
               style={{ fontFamily: "var(--font-bebas)" }}
             >
               Recruitment Command Center
             </h1>
-            <span className="hidden sm:inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 border-2 border-emerald-950 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0px_#064e3b]">
+            <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 border-2 border-emerald-950 px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-black uppercase tracking-wider shadow-[2px_2px_0px_#064e3b]">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600"></span>
@@ -913,17 +925,17 @@ export default function RecruitmentDashboard({
               Active Cycle
             </span>
           </div>
-          <p className="text-sm font-semibold text-slate-600 mt-1 font-sans">
+          <p className="text-xs sm:text-sm font-semibold text-slate-600 mt-1.5 font-sans">
             Review applications, evaluate candidates with instant Shortlist /
             Reject decisions, and manage recruitment selections.
           </p>
         </div>
 
-        <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
           {isSuperAdmin && (
             <button
               onClick={() => setShowAdminsModal(true)}
-              className="border-2 border-black rounded-[8px] px-4 py-2.5 text-xs font-bold uppercase tracking-widest bg-[#5878AF] text-white hover:bg-[#486390] transition-all shadow-[3px_3px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] cursor-pointer flex items-center gap-2"
+              className="flex-1 sm:flex-none justify-center border-2 border-black rounded-[8px] px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold uppercase tracking-widest bg-[#5878AF] text-white hover:bg-[#486390] transition-all shadow-[3px_3px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] cursor-pointer flex items-center gap-2 whitespace-nowrap"
               style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
             >
               <Users className="w-4 h-4" />
@@ -935,7 +947,7 @@ export default function RecruitmentDashboard({
             onClick={() =>
               exportCSV(filteredApplicants, selectedDept, statusFilter)
             }
-            className="border-2 border-black rounded-[8px] px-4 py-2.5 text-xs font-bold uppercase tracking-widest bg-[#ECE9C7] text-black hover:bg-[#dedab0] transition-all shadow-[3px_3px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] cursor-pointer flex items-center gap-2"
+            className="flex-1 sm:flex-none justify-center border-2 border-black rounded-[8px] px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold uppercase tracking-widest bg-[#ECE9C7] text-black hover:bg-[#dedab0] transition-all shadow-[3px_3px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] cursor-pointer flex items-center gap-2 whitespace-nowrap"
             style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
           >
             <Download className="w-4 h-4" />
@@ -945,37 +957,37 @@ export default function RecruitmentDashboard({
       </div>
 
       {/* ── Dynamic Statistics Dashboard ──────────────────────────────── */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {/* Total Applicants */}
         <button
           onClick={() => setStatusFilter("ALL")}
-          className={`border-2 border-black rounded-[12px] p-4 text-left transition-all cursor-pointer bg-white shadow-[4px_4px_0px_#000] hover:-translate-y-0.5 ${
+          className={`border-2 border-black rounded-[12px] p-3 sm:p-4 text-left transition-all cursor-pointer bg-white shadow-[3px_3px_0px_#000] sm:shadow-[4px_4px_0px_#000] hover:-translate-y-0.5 ${
             statusFilter === "ALL"
               ? "ring-4 ring-black/20 bg-slate-50 border-black"
               : ""
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
             <span
-              className="text-xs uppercase tracking-widest font-black text-slate-500"
-              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+              className="text-xs uppercase tracking-widest font-black text-slate-500 truncate"
+              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
             >
               Total Applicants
             </span>
-            <div className="w-8 h-8 rounded-[8px] bg-slate-100 border border-black flex items-center justify-center">
-              <Users className="w-4 h-4 text-slate-800" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] bg-slate-100 border border-black flex items-center justify-center shrink-0">
+              <Users className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-slate-800" />
             </div>
           </div>
           <div
-            className="text-4xl font-black text-black leading-none"
+            className="text-3xl sm:text-4xl font-black text-black leading-none"
             style={{ fontFamily: "var(--font-bebas)" }}
           >
             {stats.total}
           </div>
-          <div className="text-[12px] text-slate-500 font-semibold mt-1 flex items-center gap-1">
+          <div className="text-[11px] sm:text-[12px] text-slate-500 font-semibold mt-1 flex items-center gap-1 flex-wrap">
             <span>All submissions</span>
             {selectedDept && (
-              <span className="text-black font-bold">
+              <span className="text-black font-bold truncate">
                 • {DEPT_LABEL[selectedDept] || selectedDept}
               </span>
             )}
@@ -985,32 +997,32 @@ export default function RecruitmentDashboard({
         {/* Shortlisted Candidates (GREEN) */}
         <button
           onClick={() => setStatusFilter("SHORTLISTED")}
-          className={`border-2 border-emerald-950 rounded-[12px] p-4 text-left transition-all cursor-pointer bg-emerald-50 text-emerald-950 shadow-[4px_4px_0px_#064e3b] hover:-translate-y-0.5 ${
+          className={`border-2 border-emerald-950 rounded-[12px] p-3 sm:p-4 text-left transition-all cursor-pointer bg-emerald-50 text-emerald-950 shadow-[3px_3px_0px_#064e3b] sm:shadow-[4px_4px_0px_#064e3b] hover:-translate-y-0.5 ${
             statusFilter === "SHORTLISTED"
               ? "ring-4 ring-emerald-500/40 bg-emerald-100"
               : ""
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
             <span
-              className="text-xs uppercase tracking-widest font-black text-emerald-800"
-              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+              className="text-xs uppercase tracking-widest font-black text-emerald-800 truncate"
+              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
             >
               Shortlisted
             </span>
-            <div className="w-8 h-8 rounded-[8px] bg-emerald-200/80 border border-emerald-950 flex items-center justify-center shadow-[1px_1px_0px_#064e3b]">
-              <CheckCircle2 className="w-4 h-4 text-emerald-800" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] bg-emerald-200/80 border border-emerald-950 flex items-center justify-center shadow-[1px_1px_0px_#064e3b] shrink-0">
+              <CheckCircle2 className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-800" />
             </div>
           </div>
           <div
-            className="text-4xl font-black text-emerald-950 leading-none"
+            className="text-3xl sm:text-4xl font-black text-emerald-950 leading-none"
             style={{ fontFamily: "var(--font-bebas)" }}
           >
             {stats.shortlisted}
           </div>
-          <div className="text-[12px] text-emerald-700 font-semibold mt-1">
+          <div className="text-[11px] sm:text-[12px] text-emerald-700 font-semibold mt-1 truncate">
             {stats.total > 0
-              ? `${Math.round((stats.shortlisted / stats.total) * 100)}% of total candidates`
+              ? `${Math.round((stats.shortlisted / stats.total) * 100)}% of total`
               : "Marked for next round"}
           </div>
         </button>
@@ -1018,30 +1030,30 @@ export default function RecruitmentDashboard({
         {/* Rejected Candidates (RED) */}
         <button
           onClick={() => setStatusFilter("REJECTED")}
-          className={`border-2 border-rose-950 rounded-[12px] p-4 text-left transition-all cursor-pointer bg-rose-50 text-rose-950 shadow-[4px_4px_0px_#881337] hover:-translate-y-0.5 ${
+          className={`border-2 border-rose-950 rounded-[12px] p-3 sm:p-4 text-left transition-all cursor-pointer bg-rose-50 text-rose-950 shadow-[3px_3px_0px_#881337] sm:shadow-[4px_4px_0px_#881337] hover:-translate-y-0.5 ${
             statusFilter === "REJECTED"
               ? "ring-4 ring-rose-500/40 bg-rose-100"
               : ""
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
             <span
-              className="text-xs uppercase tracking-widest font-black text-rose-800"
-              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+              className="text-xs uppercase tracking-widest font-black text-rose-800 truncate"
+              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
             >
               Rejected
             </span>
-            <div className="w-8 h-8 rounded-[8px] bg-rose-200/80 border border-rose-950 flex items-center justify-center shadow-[1px_1px_0px_#881337]">
-              <XCircle className="w-4 h-4 text-rose-800" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] bg-rose-200/80 border border-rose-950 flex items-center justify-center shadow-[1px_1px_0px_#881337] shrink-0">
+              <XCircle className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-rose-800" />
             </div>
           </div>
           <div
-            className="text-4xl font-black text-rose-950 leading-none"
+            className="text-3xl sm:text-4xl font-black text-rose-950 leading-none"
             style={{ fontFamily: "var(--font-bebas)" }}
           >
             {stats.rejected}
           </div>
-          <div className="text-[12px] text-rose-700 font-semibold mt-1">
+          <div className="text-[11px] sm:text-[12px] text-rose-700 font-semibold mt-1 truncate">
             {stats.total > 0
               ? `${Math.round((stats.rejected / stats.total) * 100)}% disqualified`
               : "Not moving forward"}
@@ -1051,39 +1063,39 @@ export default function RecruitmentDashboard({
         {/* Pending Reviews (NEUTRAL / AMBER) */}
         <button
           onClick={() => setStatusFilter("PENDING")}
-          className={`border-2 border-amber-950 rounded-[12px] p-4 text-left transition-all cursor-pointer bg-amber-50 text-amber-950 shadow-[4px_4px_0px_#78350f] hover:-translate-y-0.5 ${
+          className={`border-2 border-amber-950 rounded-[12px] p-3 sm:p-4 text-left transition-all cursor-pointer bg-amber-50 text-amber-950 shadow-[3px_3px_0px_#78350f] sm:shadow-[4px_4px_0px_#78350f] hover:-translate-y-0.5 ${
             statusFilter === "PENDING"
               ? "ring-4 ring-amber-500/40 bg-amber-100"
               : ""
           }`}
         >
-          <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center justify-between mb-1.5 sm:mb-2 gap-1">
             <span
-              className="text-xs uppercase tracking-widest font-black text-amber-800"
-              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+              className="text-xs uppercase tracking-widest font-black text-amber-800 truncate"
+              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
             >
               Pending Reviews
             </span>
-            <div className="w-8 h-8 rounded-[8px] bg-amber-200/80 border border-amber-950 flex items-center justify-center shadow-[1px_1px_0px_#78350f]">
-              <Clock className="w-4 h-4 text-amber-800" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-[8px] bg-amber-200/80 border border-amber-950 flex items-center justify-center shadow-[1px_1px_0px_#78350f] shrink-0">
+              <Clock className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-800" />
             </div>
           </div>
           <div
-            className="text-4xl font-black text-amber-950 leading-none"
+            className="text-3xl sm:text-4xl font-black text-amber-950 leading-none"
             style={{ fontFamily: "var(--font-bebas)" }}
           >
             {stats.pending}
           </div>
-          <div className="text-[12px] text-amber-700 font-semibold mt-1">
-            Awaiting administrator decision
+          <div className="text-[11px] sm:text-[12px] text-amber-700 font-semibold mt-1 truncate">
+            Awaiting decision
           </div>
         </button>
       </div>
 
       {/* ── Super Admin Department Breakdown Chips ────────────────────── */}
       {isSuperAdmin && !selectedDept && Object.keys(deptCounts).length > 0 && (
-        <div className="border-2 border-black rounded-[12px] bg-white p-4 shadow-[4px_4px_0px_#000]">
-          <div className="flex items-center justify-between mb-2.5">
+        <div className="border-2 border-black rounded-[12px] bg-white p-3 sm:p-4 shadow-[4px_4px_0px_#000]">
+          <div className="flex flex-wrap items-center justify-between gap-1 mb-2.5">
             <span
               className="text-xs font-black uppercase tracking-wider text-slate-700"
               style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
@@ -1091,15 +1103,15 @@ export default function RecruitmentDashboard({
               Filter Quick By Department
             </span>
             <span className="text-[11px] font-semibold text-slate-500">
-              Click a department to isolate applications
+              Tap a department to isolate applications
             </span>
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-1.5 sm:gap-2">
             {Object.entries(deptCounts).map(([dept, count]) => (
               <button
                 key={dept}
                 onClick={() => handleDeptChange(dept)}
-                className="inline-flex items-center gap-2 border-2 border-black rounded-[8px] px-3 py-1.5 text-xs font-bold bg-[#F8FAFC] hover:bg-[#ECE9C7] transition-all shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
+                className="inline-flex items-center gap-1.5 sm:gap-2 border-2 border-black rounded-[8px] px-2.5 sm:px-3 py-1 sm:py-1.5 text-xs font-bold bg-[#F8FAFC] hover:bg-[#ECE9C7] transition-all shadow-[2px_2px_0px_#000] active:translate-x-0.5 active:translate-y-0.5 cursor-pointer"
               >
                 <span>{DEPT_LABEL[dept] || dept}</span>
                 <span className="bg-black text-white text-[10px] px-1.5 py-0.5 rounded-full font-black">
@@ -1112,16 +1124,16 @@ export default function RecruitmentDashboard({
       )}
 
       {/* ── Search, Multi-Filter & Controls Bar ────────────────────────── */}
-      <div className="border-2 border-black rounded-[12px] bg-white p-4 shadow-[4px_4px_0px_#000] flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+      <div className="border-2 border-black rounded-[12px] bg-white p-3 sm:p-4 shadow-[4px_4px_0px_#000] flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3">
         {/* Left: Search input */}
-        <div className="relative flex-1 max-w-md">
+        <div className="relative w-full lg:max-w-md">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
             placeholder="Search candidate name, reg no, email, skills..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-4 py-2 border-2 border-black rounded-[8px] text-xs sm:text-sm font-sans font-medium focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[2px_2px_0px_#000] bg-white"
+            className="w-full pl-9 pr-8 py-2 border-2 border-black rounded-[8px] text-xs sm:text-sm font-sans font-medium focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[2px_2px_0px_#000] bg-white"
           />
           {searchQuery && (
             <button
@@ -1134,9 +1146,9 @@ export default function RecruitmentDashboard({
         </div>
 
         {/* Right: Multi Filters */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:flex-wrap min-w-0">
           {/* Status Filter Segmented Control */}
-          <div className="flex items-center border-2 border-black rounded-[8px] p-0.5 bg-slate-100 shadow-[2px_2px_0px_#000]">
+          <div className="flex items-center border-2 border-black rounded-[8px] p-0.5 bg-slate-100 shadow-[2px_2px_0px_#000] overflow-x-auto max-w-full [scrollbar-width:none]">
             {(
               [
                 { id: "ALL", label: "All" },
@@ -1148,7 +1160,7 @@ export default function RecruitmentDashboard({
               <button
                 key={item.id}
                 onClick={() => setStatusFilter(item.id)}
-                className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-all cursor-pointer ${
+                className={`px-2.5 py-1 text-xs font-bold rounded-[6px] transition-all cursor-pointer whitespace-nowrap shrink-0 flex-1 sm:flex-none ${
                   statusFilter === item.id
                     ? "bg-black text-white shadow-sm"
                     : "text-slate-700 hover:text-black"
@@ -1160,44 +1172,46 @@ export default function RecruitmentDashboard({
             ))}
           </div>
 
-          {/* Department Filter (Super Admin) */}
-          {isSuperAdmin && (
-            <select
-              value={selectedDept}
-              onChange={(e) => handleDeptChange(e.target.value)}
-              className="border-2 border-black rounded-[8px] px-3 py-1.5 text-xs font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[2px_2px_0px_#000] bg-white cursor-pointer"
-              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
-            >
-              {DEPARTMENTS.map((d) => (
-                <option key={d.value} value={d.value}>
-                  {d.label}
-                </option>
-              ))}
-            </select>
-          )}
+          <div className="grid grid-cols-1 sm:flex items-center gap-2.5">
+            {/* Department Filter (Super Admin) */}
+            {isSuperAdmin && (
+              <select
+                value={selectedDept}
+                onChange={(e) => handleDeptChange(e.target.value)}
+                className="w-full sm:w-auto min-w-0 border-2 border-black rounded-[8px] px-3 py-1.5 text-xs font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[2px_2px_0px_#000] bg-white cursor-pointer"
+                style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
+              >
+                {DEPARTMENTS.map((d) => (
+                  <option key={d.value} value={d.value}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+            )}
 
-          {/* Branch Filter */}
-          {uniqueBranches.length > 0 && (
-            <select
-              value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
-              className="border-2 border-black rounded-[8px] px-3 py-1.5 text-xs font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[2px_2px_0px_#000] bg-white cursor-pointer"
-              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
-            >
-              <option value="ALL">All Branches</option>
-              {uniqueBranches.map((b) => (
-                <option key={b} value={b}>
-                  {b}
-                </option>
-              ))}
-            </select>
-          )}
+            {/* Branch Filter */}
+            {uniqueBranches.length > 0 && (
+              <select
+                value={branchFilter}
+                onChange={(e) => setBranchFilter(e.target.value)}
+                className="w-full sm:w-auto min-w-0 border-2 border-black rounded-[8px] px-3 py-1.5 text-xs font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[2px_2px_0px_#000] bg-white cursor-pointer"
+                style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
+              >
+                <option value="ALL">All Branches</option>
+                {uniqueBranches.map((b) => (
+                  <option key={b} value={b}>
+                    {b}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
       </div>
 
       {/* ── Bulk Actions Floating Toolbar ─────────────────────────────── */}
       {selectedIds.length > 0 && (
-        <div className="sticky top-20 z-30 border-2 border-black rounded-[10px] bg-black text-white p-3 shadow-[4px_4px_0px_#ECE9C7] flex flex-wrap items-center justify-between gap-3 animate-fade-in">
+        <div className="sticky top-[68px] sm:top-20 z-30 border-2 border-black rounded-[10px] bg-black text-white p-2.5 sm:p-3 shadow-[4px_4px_0px_#ECE9C7] flex flex-wrap items-center justify-between gap-2.5 sm:gap-3 animate-fade-in">
           <div className="flex items-center gap-3">
             <span className="text-xs font-black uppercase tracking-wider bg-[#ECE9C7] text-black px-2.5 py-1 rounded-[6px] border border-white">
               {selectedIds.length} Selected
@@ -1247,12 +1261,12 @@ export default function RecruitmentDashboard({
 
       {/* ── Redesigned Premium Recruitment Data Table ─────────────────── */}
       <div className="border-2 border-black rounded-[14px] bg-white shadow-[6px_6px_0px_#000] overflow-hidden">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto [-webkit-overflow-scrolling:touch] [overscroll-behavior-x:contain] touch-pan-x">
           <table className="w-full text-left border-collapse text-xs sm:text-sm font-sans">
             {/* Table Header */}
             <thead>
               <tr className="bg-slate-900 text-white border-b-2 border-black select-none">
-                <th className="p-3.5 w-10 text-center">
+                <th className="p-3 sm:p-3.5 w-10 text-center">
                   <input
                     type="checkbox"
                     checked={allFilteredSelected}
@@ -1261,39 +1275,39 @@ export default function RecruitmentDashboard({
                   />
                 </th>
                 <th
-                  className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px]"
+                  className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                   style={{ fontFamily: "var(--font-bebas)" }}
                 >
                   Decision Status
                 </th>
                 <th
-                  className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px]"
+                  className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                   style={{ fontFamily: "var(--font-bebas)" }}
                 >
                   Candidate Name & Reg No
                 </th>
                 {(!selectedDept && isSuperAdmin) && (
                   <th
-                    className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px]"
+                    className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                     style={{ fontFamily: "var(--font-bebas)" }}
                   >
                     Department
                   </th>
                 )}
                 <th
-                  className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px]"
+                  className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                   style={{ fontFamily: "var(--font-bebas)" }}
                 >
                   Contact & Email
                 </th>
                 <th
-                  className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px]"
+                  className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                   style={{ fontFamily: "var(--font-bebas)" }}
                 >
                   Academics (Branch/CGPA)
                 </th>
                 <th
-                  className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px]"
+                  className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                   style={{ fontFamily: "var(--font-bebas)" }}
                 >
                   Profiles & Links
@@ -1301,14 +1315,14 @@ export default function RecruitmentDashboard({
                 {deptCols.map((col) => (
                   <th
                     key={col.key}
-                    className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
+                    className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] whitespace-nowrap"
                     style={{ fontFamily: "var(--font-bebas)" }}
                   >
                     {col.label}
                   </th>
                 ))}
                 <th
-                  className="py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] text-right pr-4"
+                  className="py-3 sm:py-3.5 px-3 uppercase tracking-wider font-bold text-[13px] text-right pr-4 whitespace-nowrap"
                   style={{ fontFamily: "var(--font-bebas)" }}
                 >
                   Candidate Evaluation Actions
@@ -1395,12 +1409,12 @@ export default function RecruitmentDashboard({
                       </td>
 
                       {/* Name & Reg No */}
-                      <td className="py-3.5 px-3">
-                        <div className="font-bold text-black text-sm group-hover:text-[#2563EB] transition-colors flex items-center gap-1.5">
-                          <span>{applicant.name}</span>
+                      <td className="py-3.5 px-3 max-w-[200px]">
+                        <div className="font-bold text-black text-sm group-hover:text-[#2563EB] transition-colors flex items-center gap-1.5 min-w-0">
+                          <span className="truncate" title={applicant.name}>{applicant.name}</span>
                           <Eye className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 text-[#2563EB] transition-opacity shrink-0" />
                         </div>
-                        <div className="inline-block mt-0.5 font-mono text-[11px] font-bold text-slate-700 bg-slate-200/80 px-1.5 py-0.5 rounded border border-slate-300">
+                        <div className="inline-block mt-0.5 font-mono text-[11px] font-bold text-slate-700 bg-slate-200/80 px-1.5 py-0.5 rounded border border-slate-300 whitespace-nowrap">
                           {applicant.reg_no}
                         </div>
                       </td>
@@ -1419,18 +1433,24 @@ export default function RecruitmentDashboard({
                       )}
 
                       {/* Contact & Email */}
-                      <td className="py-3.5 px-3">
-                        <div className="text-xs font-medium text-slate-800">
+                      <td className="py-3.5 px-3 max-w-[220px]">
+                        <div
+                          className="text-xs font-medium text-slate-800 truncate"
+                          title={applicant.vit_email}
+                        >
                           {applicant.vit_email}
                         </div>
-                        <div className="text-[11px] font-mono text-slate-500">
+                        <div className="text-[11px] font-mono text-slate-500 whitespace-nowrap">
                           {applicant.phone_no}
                         </div>
                       </td>
 
                       {/* Academics */}
-                      <td className="py-3.5 px-3 whitespace-nowrap">
-                        <div className="text-xs font-semibold text-slate-800">
+                      <td className="py-3.5 px-3 whitespace-nowrap max-w-[190px]">
+                        <div
+                          className="text-xs font-semibold text-slate-800 truncate"
+                          title={applicant.branch || "—"}
+                        >
                           {applicant.branch || "—"}
                         </div>
                         <div className="text-[11px] text-slate-500 font-medium">
@@ -1518,9 +1538,9 @@ export default function RecruitmentDashboard({
                       {deptCols.map((col) => (
                         <td
                           key={col.key}
-                          className="py-3.5 px-3 max-w-[200px] truncate text-xs text-slate-700"
+                          className="py-3.5 px-3 max-w-[180px] sm:max-w-[200px] whitespace-nowrap text-xs text-slate-700"
                         >
-                          {renderCellContent(applicant.deptFields?.[col.key])}
+                          {renderCellContent(applicant.deptFields?.[col.key], true)}
                         </td>
                       ))}
 
@@ -1605,13 +1625,13 @@ export default function RecruitmentDashboard({
         </div>
 
         {/* Table Footer Bar */}
-        <div className="bg-slate-50 border-t-2 border-black/10 px-4 py-3 flex items-center justify-between text-xs text-slate-600 font-semibold font-sans">
+        <div className="bg-slate-50 border-t-2 border-black/10 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-1 text-xs text-slate-600 font-semibold font-sans">
           <span>
             Showing <strong className="text-black">{filteredApplicants.length}</strong> of{" "}
             <strong className="text-black">{applicants.length}</strong> candidates
           </span>
           <span className="text-[11px] text-slate-400">
-            Click any row to open the complete candidate evaluation drawer
+            Tap any row to open the complete candidate evaluation drawer
           </span>
         </div>
       </div>
@@ -1679,14 +1699,14 @@ export default function RecruitmentDashboard({
             </div>
 
             {/* 2. FIXED DECISION TOOLBAR (Never scrolls away) */}
-            <div className="shrink-0 bg-slate-100 p-4 border-b-2 border-black flex items-center justify-between gap-3 flex-wrap z-20 shadow-sm">
+            <div className="shrink-0 bg-slate-100 p-3 sm:p-4 border-b-2 border-black flex items-center justify-between gap-2.5 sm:gap-3 flex-wrap z-20 shadow-sm">
               <span
                 className="text-xs font-black uppercase tracking-wider text-slate-800"
                 style={{ fontFamily: "var(--font-bebas)", fontSize: "0.95rem" }}
               >
                 Candidate Decision:
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
                   type="button"
                   onClick={() =>
