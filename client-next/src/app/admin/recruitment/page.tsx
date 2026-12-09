@@ -99,11 +99,11 @@ export default async function RecruitmentAdminPage({
   ]);
 
   return (
-    <main className="min-h-screen w-full bg-[#FAFAFA] bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:24px_24px] text-slate-900">
+    <main className="min-h-screen w-full overflow-x-hidden bg-[#FAFAFA] bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:24px_24px] text-slate-900">
       {/* ── Top Navigation Bar ────────────────────────────────────────── */}
-      <header className="border-b-2 border-black px-4 sm:px-8 py-3.5 flex items-center justify-between bg-white/95 backdrop-blur-md sticky top-0 z-40 shadow-[0_2px_0px_rgba(0,0,0,0.06)]">
-        <div className="flex items-center gap-3 sm:gap-4">
-          <div className="relative w-9 h-9 sm:w-10 sm:h-10 border-2 border-black rounded-[8px] bg-[#5878AF] p-1 shadow-[2px_2px_0px_#000] flex items-center justify-center overflow-hidden">
+      <header className="border-b-2 border-black px-3 sm:px-8 py-3 sm:py-3.5 flex items-center justify-between gap-2 bg-white/95 backdrop-blur-md sticky top-0 z-40 shadow-[0_2px_0px_rgba(0,0,0,0.06)]">
+        <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+          <div className="relative w-8 h-8 sm:w-10 sm:h-10 border-2 border-black rounded-[8px] bg-[#5878AF] p-1 shadow-[2px_2px_0px_#000] flex items-center justify-center overflow-hidden shrink-0">
             <Image
               src="/images/mascot_hat.png"
               alt="CodeChef Mascot"
@@ -114,26 +114,40 @@ export default async function RecruitmentAdminPage({
             />
           </div>
 
-          <div className="flex flex-col">
-            <div className="flex items-center gap-2">
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
               <span
-                className="text-xl sm:text-2xl text-black tracking-widest font-black leading-none"
+                className="text-lg sm:text-2xl text-black tracking-widest font-black leading-none"
                 style={{ fontFamily: "var(--font-bebas)" }}
               >
                 CODECHEF
               </span>
-              <span className="text-[10px] font-black tracking-wider uppercase bg-[#ECE9C7] text-black border border-black px-1.5 py-0.5 rounded-[4px] shadow-[1px_1px_0px_#000]">
+              <span className="text-[9px] sm:text-[10px] font-black tracking-wider uppercase bg-[#ECE9C7] text-black border border-black px-1.5 py-0.5 rounded-[4px] shadow-[1px_1px_0px_#000] whitespace-nowrap">
                 VIT CHENNAI
               </span>
             </div>
-            <span className="text-[11px] font-semibold text-slate-500 tracking-wider uppercase font-sans">
-              Admin Command Center
-            </span>
+            <div className="flex items-center gap-1.5 mt-0.5">
+              <span className="text-[10px] sm:text-[11px] font-semibold text-slate-500 tracking-wider uppercase font-sans truncate">
+                Admin Command Center
+              </span>
+              <span
+                className={`md:hidden text-[10px] border border-black px-1.5 py-0 rounded-[4px] uppercase tracking-wider font-bold whitespace-nowrap ${
+                  session.role === "super_admin"
+                    ? "bg-[#ECE9C7] text-black"
+                    : "bg-[#E0E7FF] text-[#3730A3]"
+                }`}
+                style={{ fontFamily: "var(--font-bebas)" }}
+              >
+                {session.role === "super_admin"
+                  ? "⭐ Super"
+                  : session.department?.replace(/_/g, " ")}
+              </span>
+            </div>
           </div>
 
           <div className="hidden md:flex items-center gap-2 pl-3 border-l-2 border-slate-300">
             <span
-              className={`text-xs border-2 border-black px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider font-bold shadow-[2px_2px_0px_#000] ${
+              className={`text-xs border-2 border-black px-2.5 py-0.5 rounded-[6px] uppercase tracking-wider font-bold shadow-[2px_2px_0px_#000] whitespace-nowrap ${
                 session.role === "super_admin"
                   ? "bg-[#ECE9C7] text-black"
                   : "bg-[#E0E7FF] text-[#3730A3]"
@@ -144,13 +158,13 @@ export default async function RecruitmentAdminPage({
                 ? "⭐ Super Admin"
                 : `Dept Admin · ${session.department?.replace(/_/g, " ")}`}
             </span>
-            <span className="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-300">
+            <span className="text-xs font-mono font-medium text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-300 truncate max-w-[220px]">
               {session.email}
             </span>
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {session.role === "super_admin" && (
             <a
               href="/admin"
@@ -165,7 +179,7 @@ export default async function RecruitmentAdminPage({
       </header>
 
       {/* ── Main Dashboard Container ──────────────────────────────────── */}
-      <div className="max-w-[1480px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-[1480px] mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-8">
         <RecruitmentDashboard
           initialApplicants={applicants}
           total={total}
