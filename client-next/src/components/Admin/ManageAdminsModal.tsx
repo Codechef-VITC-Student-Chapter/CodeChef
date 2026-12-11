@@ -37,11 +37,17 @@ interface Props {
   token?: string;
   onClose: () => void;
   onAdminsChange: (admins: Admin[]) => void;
+  isDark?: boolean;
 }
 
 const ADMIN_API_BASE = "/api/admin";
 
-export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: Props) {
+export default function ManageAdminsModal({
+  admins,
+  onClose,
+  onAdminsChange,
+  isDark = false,
+}: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [department, setDepartment] = useState(DEPARTMENTS[0].value);
@@ -112,21 +118,40 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4"
+      className={`fixed inset-0 z-50 flex items-center justify-center px-4 ${
+        isDark ? "bg-black/75 backdrop-blur-sm" : "bg-black/50"
+      }`}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className="w-full max-w-2xl bg-white border-2 border-black rounded-[16px] shadow-[8px_8px_0px_rgba(0,0,0,1)] flex flex-col max-h-[90vh] overflow-hidden">
+      <div
+        className={`w-full max-w-2xl border-2 rounded-[16px] flex flex-col max-h-[90vh] overflow-hidden ${
+          isDark
+            ? "bg-[#111827] border-slate-600 text-slate-100 shadow-[8px_8px_0px_#020617]"
+            : "bg-white border-black shadow-[8px_8px_0px_rgba(0,0,0,1)]"
+        }`}
+      >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b-2 border-black" style={{ backgroundColor: "#ECE9C7" }}>
+        <div
+          className={`flex items-center justify-between px-6 py-4 border-b-2 ${
+            isDark ? "border-slate-700 bg-[#1E293B]" : "border-black"
+          }`}
+          style={isDark ? undefined : { backgroundColor: "#ECE9C7" }}
+        >
           <h2
-            className="text-2xl text-black uppercase tracking-widest"
+            className={`text-2xl uppercase tracking-widest ${
+              isDark ? "text-slate-100" : "text-black"
+            }`}
             style={{ fontFamily: "var(--font-bebas)" }}
           >
             Manage Admins
           </h2>
           <button
             onClick={onClose}
-            className="border-2 border-black rounded-[8px] px-3 py-1 text-sm font-bold uppercase tracking-wide hover:bg-white transition-colors shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)]"
+            className={`border-2 rounded-[8px] px-3 py-1 text-sm font-bold uppercase tracking-wide transition-colors active:translate-x-0.5 active:translate-y-0.5 cursor-pointer ${
+              isDark
+                ? "border-slate-600 bg-slate-800 text-slate-100 hover:bg-slate-700 shadow-[2px_2px_0px_#020617]"
+                : "border-black hover:bg-white shadow-[2px_2px_0px_rgba(0,0,0,1)] active:shadow-[1px_1px_0px_rgba(0,0,0,1)]"
+            }`}
             style={{ fontFamily: "var(--font-bebas)" }}
           >
             ✕ Close
@@ -137,7 +162,9 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
           {/* ── Add New Admin ───────────────────────────────────── */}
           <div>
             <h3
-              className="text-lg text-black uppercase tracking-widest mb-4"
+              className={`text-lg uppercase tracking-widest mb-4 ${
+                isDark ? "text-slate-100" : "text-black"
+              }`}
               style={{ fontFamily: "var(--font-bebas)" }}
             >
               Add New Admin
@@ -145,34 +172,64 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
             <form onSubmit={handleRegister} className="flex flex-col gap-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-black uppercase tracking-wider font-sans">Email</label>
+                  <label
+                    className={`text-xs font-bold uppercase tracking-wider font-sans ${
+                      isDark ? "text-slate-300" : "text-black"
+                    }`}
+                  >
+                    Email
+                  </label>
                   <input
                     type="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="admin@example.com"
-                    className="border-2 border-black rounded-[8px] px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[3px_3px_0px_rgba(0,0,0,1)] font-sans"
+                    className={`border-2 rounded-[8px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#5878AF] font-sans ${
+                      isDark
+                        ? "border-slate-600 bg-slate-900 text-slate-100 placeholder:text-slate-500 shadow-[3px_3px_0px_#020617]"
+                        : "border-black text-black shadow-[3px_3px_0px_rgba(0,0,0,1)]"
+                    }`}
                   />
                 </div>
                 <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-bold text-black uppercase tracking-wider font-sans">Password</label>
+                  <label
+                    className={`text-xs font-bold uppercase tracking-wider font-sans ${
+                      isDark ? "text-slate-300" : "text-black"
+                    }`}
+                  >
+                    Password
+                  </label>
                   <input
                     type="password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Min. 8 characters"
-                    className="border-2 border-black rounded-[8px] px-3 py-2 text-sm text-black focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[3px_3px_0px_rgba(0,0,0,1)] font-sans"
+                    className={`border-2 rounded-[8px] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#5878AF] font-sans ${
+                      isDark
+                        ? "border-slate-600 bg-slate-900 text-slate-100 placeholder:text-slate-500 shadow-[3px_3px_0px_#020617]"
+                        : "border-black text-black shadow-[3px_3px_0px_rgba(0,0,0,1)]"
+                    }`}
                   />
                 </div>
               </div>
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-bold text-black uppercase tracking-wider font-sans">Department</label>
+                <label
+                  className={`text-xs font-bold uppercase tracking-wider font-sans ${
+                    isDark ? "text-slate-300" : "text-black"
+                  }`}
+                >
+                  Department
+                </label>
                 <select
                   value={department}
                   onChange={(e) => setDepartment(e.target.value)}
-                  className="border-2 border-black rounded-[8px] px-3 py-2 text-sm font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#5878AF] shadow-[3px_3px_0px_rgba(0,0,0,1)] bg-white"
+                  className={`border-2 rounded-[8px] px-3 py-2 text-sm font-bold uppercase tracking-wide focus:outline-none focus:ring-2 focus:ring-[#5878AF] ${
+                    isDark
+                      ? "border-slate-600 bg-slate-900 text-slate-100 shadow-[3px_3px_0px_#020617]"
+                      : "border-black bg-white shadow-[3px_3px_0px_rgba(0,0,0,1)]"
+                  }`}
                   style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
                 >
                   {DEPARTMENTS.map((d) => (
@@ -182,20 +239,32 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
               </div>
 
               {formError && (
-                <div className="border-2 border-red-500 rounded-[8px] px-3 py-2 bg-red-50">
-                  <p className="text-sm text-red-600 font-sans">{formError}</p>
+                <div
+                  className={`border-2 rounded-[8px] px-3 py-2 ${
+                    isDark ? "border-red-500/70 bg-red-950/50" : "border-red-500 bg-red-50"
+                  }`}
+                >
+                  <p className={`text-sm font-sans ${isDark ? "text-red-300" : "text-red-600"}`}>{formError}</p>
                 </div>
               )}
               {formSuccess && (
-                <div className="border-2 border-green-500 rounded-[8px] px-3 py-2 bg-green-50">
-                  <p className="text-sm text-green-700 font-sans">{formSuccess}</p>
+                <div
+                  className={`border-2 rounded-[8px] px-3 py-2 ${
+                    isDark ? "border-emerald-500/70 bg-emerald-950/50" : "border-green-500 bg-green-50"
+                  }`}
+                >
+                  <p className={`text-sm font-sans ${isDark ? "text-emerald-300" : "text-green-700"}`}>{formSuccess}</p>
                 </div>
               )}
 
               <button
                 type="submit"
                 disabled={submitting}
-                className="self-start border-2 border-black rounded-[8px] px-6 py-2 text-sm font-bold uppercase tracking-widest bg-[#5878AF] text-white hover:bg-[#486390] transition-colors shadow-[3px_3px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] disabled:opacity-50"
+                className={`self-start border-2 rounded-[8px] px-6 py-2 text-sm font-bold uppercase tracking-widest bg-[#5878AF] text-white transition-colors active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 cursor-pointer ${
+                  isDark
+                    ? "border-slate-500 hover:bg-[#6A8BC4] shadow-[3px_3px_0px_#020617]"
+                    : "border-black hover:bg-[#486390] shadow-[3px_3px_0px_rgba(0,0,0,1)] active:shadow-[1px_1px_0px_rgba(0,0,0,1)]"
+                }`}
                 style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
               >
                 {submitting ? "Creating..." : "+ Create Admin"}
@@ -206,18 +275,28 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
           {/* ── Existing Admins ─────────────────────────────────── */}
           <div>
             <h3
-              className="text-lg text-black uppercase tracking-widest mb-3"
+              className={`text-lg uppercase tracking-widest mb-3 ${
+                isDark ? "text-slate-100" : "text-black"
+              }`}
               style={{ fontFamily: "var(--font-bebas)" }}
             >
               Existing Admins ({admins.length})
             </h3>
             {toggleError && (
-              <div className="border-2 border-red-500 rounded-[8px] px-3 py-2 bg-red-50 mb-3">
-                <p className="text-sm text-red-600 font-sans">{toggleError}</p>
+              <div
+                className={`border-2 rounded-[8px] px-3 py-2 mb-3 ${
+                  isDark ? "border-red-500/70 bg-red-950/50" : "border-red-500 bg-red-50"
+                }`}
+              >
+                <p className={`text-sm font-sans ${isDark ? "text-red-300" : "text-red-600"}`}>{toggleError}</p>
               </div>
             )}
             {admins.length === 0 ? (
-              <div className="border-2 border-black rounded-[10px] px-4 py-6 text-center text-gray-400 font-sans text-sm">
+              <div
+                className={`border-2 rounded-[10px] px-4 py-6 text-center font-sans text-sm ${
+                  isDark ? "border-slate-700 text-slate-400 bg-slate-900/60" : "border-black text-gray-400"
+                }`}
+              >
                 No admins created yet.
               </div>
             ) : (
@@ -225,20 +304,54 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
                 {admins.map((admin) => (
                   <div
                     key={admin._id}
-                    className="border-2 border-black rounded-[10px] px-4 py-3 flex items-center justify-between gap-3 shadow-[2px_2px_0px_rgba(0,0,0,1)]"
-                    style={{ backgroundColor: admin.isActive ? "#fff" : "#f5f5f5" }}
+                    className={`border-2 rounded-[10px] px-4 py-3 flex items-center justify-between gap-3 ${
+                      isDark
+                        ? "border-slate-700 shadow-[2px_2px_0px_#020617]"
+                        : "border-black shadow-[2px_2px_0px_rgba(0,0,0,1)]"
+                    }`}
+                    style={{
+                      backgroundColor: isDark
+                        ? admin.isActive
+                          ? "#1E293B"
+                          : "#0F172A"
+                        : admin.isActive
+                        ? "#fff"
+                        : "#f5f5f5",
+                    }}
                   >
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="text-sm font-bold text-black font-sans truncate">{admin.email}</span>
+                      <span
+                        className={`text-sm font-bold font-sans truncate ${
+                          isDark ? "text-slate-100" : "text-black"
+                        }`}
+                      >
+                        {admin.email}
+                      </span>
                       <div className="flex items-center gap-2 flex-wrap">
                         <span
-                          className="text-xs border border-black px-2 py-0.5 rounded-[4px] uppercase tracking-wide font-bold"
-                          style={{ backgroundColor: "#ECE9C7", fontFamily: "var(--font-bebas)", fontSize: "0.7rem" }}
+                          className={`text-xs border px-2 py-0.5 rounded-[4px] uppercase tracking-wide font-bold ${
+                            isDark
+                              ? "border-[#ECE9C7]/40 bg-[#ECE9C7]/15 text-[#ECE9C7]"
+                              : "border-black"
+                          }`}
+                          style={
+                            isDark
+                              ? { fontFamily: "var(--font-bebas)", fontSize: "0.7rem" }
+                              : { backgroundColor: "#ECE9C7", fontFamily: "var(--font-bebas)", fontSize: "0.7rem" }
+                          }
                         >
                           {DEPT_LABEL[admin.department] || admin.department}
                         </span>
                         <span
-                          className={`text-xs font-bold font-sans ${admin.isActive ? "text-green-600" : "text-gray-400"}`}
+                          className={`text-xs font-bold font-sans ${
+                            admin.isActive
+                              ? isDark
+                                ? "text-emerald-400"
+                                : "text-green-600"
+                              : isDark
+                              ? "text-slate-500"
+                              : "text-gray-400"
+                          }`}
                         >
                           {admin.isActive ? "● Active" : "○ Inactive"}
                         </span>
@@ -247,10 +360,16 @@ export default function ManageAdminsModal({ admins, onClose, onAdminsChange }: P
                     <button
                       onClick={() => handleToggle(admin._id)}
                       disabled={toggling === admin._id}
-                      className={`border-2 border-black rounded-[8px] px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors shadow-[2px_2px_0px_rgba(0,0,0,1)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_rgba(0,0,0,1)] disabled:opacity-50 whitespace-nowrap ${
-                        admin.isActive
-                          ? "bg-red-50 hover:bg-red-100 text-red-700"
-                          : "bg-green-50 hover:bg-green-100 text-green-700"
+                      className={`border-2 rounded-[8px] px-4 py-1.5 text-xs font-bold uppercase tracking-wide transition-colors active:translate-x-0.5 active:translate-y-0.5 disabled:opacity-50 whitespace-nowrap cursor-pointer ${
+                        isDark
+                          ? admin.isActive
+                            ? "border-rose-500/60 bg-rose-950/60 hover:bg-rose-900 text-rose-300 shadow-[2px_2px_0px_#020617]"
+                            : "border-emerald-500/60 bg-emerald-950/60 hover:bg-emerald-900 text-emerald-300 shadow-[2px_2px_0px_#020617]"
+                          : `border-black shadow-[2px_2px_0px_rgba(0,0,0,1)] active:shadow-[1px_1px_0px_rgba(0,0,0,1)] ${
+                              admin.isActive
+                                ? "bg-red-50 hover:bg-red-100 text-red-700"
+                                : "bg-green-50 hover:bg-green-100 text-green-700"
+                            }`
                       }`}
                       style={{ fontFamily: "var(--font-bebas)", fontSize: "0.75rem" }}
                     >
