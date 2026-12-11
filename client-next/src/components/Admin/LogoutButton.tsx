@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-export default function LogoutButton() {
+export default function LogoutButton({ isDark = false }: { isDark?: boolean }) {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
 
@@ -21,7 +21,11 @@ export default function LogoutButton() {
     <button
       onClick={handleLogout}
       disabled={loading}
-      className="text-sm font-medium text-gray-700 border border-gray-300 rounded-md px-4 py-1.5 hover:bg-gray-50 transition-colors disabled:opacity-50"
+      className={`text-xs sm:text-sm font-medium border rounded-md px-3 sm:px-4 py-1.5 transition-colors disabled:opacity-50 whitespace-nowrap cursor-pointer ${
+        isDark
+          ? "text-slate-200 border-slate-600 bg-slate-800/80 hover:bg-slate-700"
+          : "text-gray-700 border-gray-300 hover:bg-gray-50"
+      }`}
     >
       {loading ? "Logging out..." : "Logout"}
     </button>
