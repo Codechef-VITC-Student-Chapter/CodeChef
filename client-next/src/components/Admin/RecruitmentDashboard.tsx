@@ -3,6 +3,7 @@
 import React, { useState, useTransition, useMemo, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import ManageAdminsModal from "./ManageAdminsModal";
+import TaskFormManagerModal from "./TaskFormManagerModal";
 import {
   Search,
   Download,
@@ -34,6 +35,7 @@ import {
   Maximize2,
   Minimize2,
   Trash2,
+  ClipboardList,
 } from "lucide-react";
 
 const GithubIcon = ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
@@ -173,6 +175,37 @@ interface Admin {
   department: string;
   isActive: boolean;
   createdAt: string;
+}
+
+interface TaskSubmissionAnswer {
+  fieldId: string;
+  label: string;
+  type: string;
+  value: string;
+}
+
+interface TaskSubmissionFile {
+  fieldId: string;
+  fieldLabel: string;
+  originalName: string;
+  mimeType: string;
+  size: number;
+}
+
+interface TaskSubmission {
+  _id: string;
+  applicantId: string;
+  reg_no: string;
+  department: string;
+  answers: TaskSubmissionAnswer[];
+  files: TaskSubmissionFile[];
+  createdAt: string;
+}
+
+function formatFileSize(bytes: number): string {
+  if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
 interface Session {
@@ -338,6 +371,8 @@ export default function RecruitmentDashboard({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [showAdminsModal, setShowAdminsModal] = useState(false);
+  const [showTaskFormModal, setShowTaskFormModal] = useState(false);
+  const [taskSubmissions, setTaskSubmissions] = useState<TaskSubmission[]>([]);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [notesDraft, setNotesDraft] = useState("");
@@ -372,12 +407,56 @@ export default function RecruitmentDashboard({
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // 5 Accordion sections state (default: all expanded for immediate review)
+  // Fetch task submissions (protected proxy route; strictly read-only)
+  useEffect(() => {
+    let active = true;
+    async function loadTaskSubmissions() {
+      try {
+        const query =
+          isSuperAdmin && selectedDept
+            ? `?dept=${encodeURIComponent(selectedDept)}`
+            : "";
+        const res = await fetch(`${PROXY_BASE}/task-submissions${query}`, {
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (active && Array.isArray(data.submissions)) {
+          setTaskSubmissions(data.submissions as TaskSubmission[]);
+        }
+      } catch {
+        // Non-blocking: recruitment table remains usable even if task submissions fail to fetch
+      }
+    }
+    loadTaskSubmissions();
+    return () => {
+      active = false;
+    };
+  }, [isSuperAdmin, selectedDept]);
+
+  const taskSubmissionsByKey = useMemo(() => {
+    const map = new Map<string, TaskSubmission>();
+    for (const sub of taskSubmissions) {
+      map.set(`${sub.department}:${sub.reg_no.trim().toUpperCase()}`, sub);
+    }
+    return map;
+  }, [taskSubmissions]);
+
+  const selectedTaskSubmission = useMemo(() => {
+    if (!selectedApplicant) return null;
+    const key = `${selectedApplicant.department}:${selectedApplicant.reg_no
+      .trim()
+      .toUpperCase()}`;
+    return taskSubmissionsByKey.get(key) || null;
+  }, [selectedApplicant, taskSubmissionsByKey]);
+
+  // 6 Accordion sections state (default: all expanded for immediate review)
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     academic: true,
     profiles: true,
     motivation: true,
     department: true,
+    task: true,
     notes: true,
   });
 
@@ -404,6 +483,7 @@ export default function RecruitmentDashboard({
       profiles: open,
       motivation: open,
       department: open,
+      task: open,
       notes: open,
     });
   }
@@ -981,6 +1061,19 @@ export default function RecruitmentDashboard({
         </div>
 
         <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+          <button
+            onClick={() => setShowTaskFormModal(true)}
+            className={`flex-1 sm:flex-none justify-center border-2 rounded-[8px] px-3.5 sm:px-4 py-2 sm:py-2.5 text-xs font-bold uppercase tracking-widest transition-all active:translate-x-0.5 active:translate-y-0.5 cursor-pointer flex items-center gap-2 whitespace-nowrap ${
+              dark
+                ? "border-slate-500 bg-slate-800 text-sky-300 hover:bg-slate-700 shadow-[3px_3px_0px_#020617]"
+                : "border-black bg-white text-[#5878AF] hover:bg-[#ECE9C7] shadow-[3px_3px_0px_rgba(0,0,0,1)] active:shadow-[1px_1px_0px_rgba(0,0,0,1)]"
+            }`}
+            style={{ fontFamily: "var(--font-bebas)", fontSize: "0.9rem" }}
+          >
+            <ClipboardList className="w-4 h-4" />
+            Task Form Settings
+          </button>
+
           {isSuperAdmin && (
             <button
               onClick={() => setShowAdminsModal(true)}
@@ -2069,7 +2162,7 @@ export default function RecruitmentDashboard({
                   dark ? "text-slate-400" : "text-slate-500"
                 }`}
               >
-                <span>Application Breakdown (5 Sections):</span>
+                <span>Application Breakdown (6 Sections):</span>
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
@@ -2543,7 +2636,155 @@ export default function RecruitmentDashboard({
                 )}
               </div>
 
-              {/* ── ACCORDION 5: Internal Evaluation Notes ── */}
+              {/* ── ACCORDION 5: Task Submission ── */}
+              <div
+                className={`shrink-0 w-full border-2 rounded-[12px] overflow-hidden ${
+                  dark
+                    ? "border-slate-700 bg-[#111827] shadow-[4px_4px_0px_#020617]"
+                    : "border-black bg-white shadow-[4px_4px_0px_#000]"
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleSection("task")}
+                  aria-expanded={openSections.task}
+                  className={`w-full px-5 py-4 flex items-center justify-between text-left transition-colors cursor-pointer select-none ${
+                    dark ? "bg-[#111827] hover:bg-slate-800/80" : "bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <ClipboardList
+                      className={`w-4 h-4 shrink-0 ${dark ? "text-emerald-400" : "text-[#5878AF]"}`}
+                    />
+                    <span
+                      className={`text-base font-black uppercase tracking-wider truncate ${
+                        dark ? "text-slate-100" : "text-black"
+                      }`}
+                      style={{ fontFamily: "var(--font-bebas)", fontSize: "1.05rem" }}
+                    >
+                      Task Submission
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span
+                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded border ${
+                        selectedTaskSubmission
+                          ? dark
+                            ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/50"
+                            : "bg-emerald-100 text-emerald-900 border-emerald-800"
+                          : dark
+                          ? "bg-slate-800 text-slate-400 border-slate-600"
+                          : "bg-slate-100 text-slate-600 border-slate-300"
+                      }`}
+                    >
+                      {selectedTaskSubmission ? "Submitted" : "Not Submitted"}
+                    </span>
+                    <ChevronDown
+                      className={`w-4 h-4 transition-transform duration-200 ${
+                        dark ? "text-slate-300" : "text-black"
+                      } ${openSections.task ? "rotate-180" : ""}`}
+                    />
+                  </div>
+                </button>
+
+                {openSections.task && (
+                  <div
+                    className={`border-t-2 p-5 flex flex-col gap-3 font-sans ${
+                      dark ? "border-slate-800 bg-[#0F172A]" : "border-black/10 bg-[#FAFAFA]"
+                    }`}
+                  >
+                    {selectedTaskSubmission ? (
+                      <>
+                        <div
+                          className={`text-[11px] font-mono ${
+                            dark ? "text-slate-400" : "text-slate-500"
+                          }`}
+                        >
+                          Submitted on{" "}
+                          {new Date(selectedTaskSubmission.createdAt).toLocaleString("en-IN")}
+                        </div>
+
+                        {(selectedTaskSubmission.answers || []).map((ans) => (
+                          <div key={ans.fieldId} className="text-xs">
+                            <span
+                              className={`font-bold block mb-1 uppercase tracking-wide ${
+                                dark ? "text-slate-300" : "text-slate-800"
+                              }`}
+                            >
+                              {ans.label}
+                            </span>
+                            <div
+                              className={`p-3.5 rounded-[8px] border shadow-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere] ${
+                                dark
+                                  ? "bg-[#1E293B]/80 border-slate-700 text-slate-200"
+                                  : "bg-white border-slate-200 text-slate-800"
+                              }`}
+                            >
+                              {renderCellContent(ans.value)}
+                            </div>
+                          </div>
+                        ))}
+
+                        {(selectedTaskSubmission.files || []).map((file) => (
+                          <div key={file.fieldId} className="text-xs">
+                            <span
+                              className={`font-bold block mb-1 uppercase tracking-wide ${
+                                dark ? "text-slate-300" : "text-slate-800"
+                              }`}
+                            >
+                              {file.fieldLabel || "Attached PDF"}
+                            </span>
+                            <div
+                              className={`p-3.5 rounded-[8px] border shadow-sm flex flex-wrap items-center justify-between gap-3 ${
+                                dark
+                                  ? "bg-[#1E293B]/80 border-slate-700 text-slate-200"
+                                  : "bg-white border-slate-200 text-slate-800"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <FileText className="w-5 h-5 text-rose-500 shrink-0" />
+                                <div className="min-w-0">
+                                  <p className="font-bold text-xs truncate">
+                                    {file.originalName}
+                                  </p>
+                                  <p className="text-[11px] font-mono text-slate-400">
+                                    PDF • {formatFileSize(file.size)}
+                                  </p>
+                                </div>
+                              </div>
+                              <a
+                                href={`/api/admin/task-submissions/${encodeURIComponent(
+                                  selectedTaskSubmission._id
+                                )}/files/${encodeURIComponent(file.fieldId)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[6px] border-2 text-xs font-bold uppercase tracking-wider transition-colors shrink-0 ${
+                                  dark
+                                    ? "border-sky-500/60 bg-sky-500/15 text-sky-300 hover:bg-sky-600 hover:text-white"
+                                    : "border-black bg-[#ECE9C7] text-black hover:bg-[#5878AF] hover:text-white shadow-[2px_2px_0px_#000]"
+                                }`}
+                              >
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                <span>View PDF</span>
+                              </a>
+                            </div>
+                          </div>
+                        ))}
+                      </>
+                    ) : (
+                      <div
+                        className={`p-4 rounded-[8px] text-center text-xs italic ${
+                          dark ? "bg-slate-800/70 text-slate-400" : "bg-slate-100 text-slate-500"
+                        }`}
+                      >
+                        This candidate has not submitted the department task yet.
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* ── ACCORDION 6: Internal Evaluation Notes ── */}
               <div
                 className={`shrink-0 w-full border-2 rounded-[12px] overflow-hidden ${
                   dark
@@ -2770,6 +3011,17 @@ export default function RecruitmentDashboard({
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── Task Form Settings Modal (Super Admin & Dept Admin) ──────── */}
+      {showTaskFormModal && (
+        <TaskFormManagerModal
+          isSuperAdmin={isSuperAdmin}
+          userDepartment={session.department}
+          initialDept={selectedDept || session.department || "web_development"}
+          onClose={() => setShowTaskFormModal(false)}
+          isDark={dark}
+        />
       )}
 
       {/* ── Manage Admins Modal (Super Admin Only) ────────────────────── */}

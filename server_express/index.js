@@ -6,6 +6,7 @@ const mongoose = require("mongoose");
 const existingRouter = require("./routes/router");
 const authRouter = require("./routes/authRouter");
 const applicantRouter = require("./routes/applicantRouter");
+const taskSubmissionRouter = require("./routes/taskSubmissionRouter");
 const { ensureSuperAdmin } = require("./controllers/authController");
 
 const app = express();
@@ -41,6 +42,26 @@ app.use((req, res, next) => {
 });
 
 // 2. Body parser & CORS
+// Dedicated higher limit ONLY for task submissions (supports base64 PDF uploads up to 5 MB)
+app.use(
+  "/api/task-submissions",
+  cors({
+    origin: [
+      "http://localhost:3000",
+      "http://127.0.0.1:3000",
+      "http://localhost:3001",
+      "http://127.0.0.1:3001",
+      "https://codechef-vitcc.com",
+      "https://codechefvitc.in",
+    ],
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+  express.json({ limit: "10mb" }),
+  taskSubmissionRouter
+);
+
 app.use(express.json());
 app.use(
   cors({

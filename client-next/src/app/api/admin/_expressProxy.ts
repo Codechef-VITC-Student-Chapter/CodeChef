@@ -10,7 +10,7 @@ const EXPRESS_BASE_URL = process.env.EXPRESS_API_URL || "http://localhost:4002";
 export async function forwardAdminToExpress(
   expressPath: string,
   options: {
-    method: "GET" | "POST" | "PATCH" | "DELETE";
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
     body?: unknown;
     errorLabel?: string;
   }
