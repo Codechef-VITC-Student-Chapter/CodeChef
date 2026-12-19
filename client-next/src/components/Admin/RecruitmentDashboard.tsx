@@ -368,6 +368,7 @@ export default function RecruitmentDashboard({
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<"ALL" | EvaluationStatus>("ALL");
   const [branchFilter, setBranchFilter] = useState<string>("ALL");
+  const [taskSubmittedOnly, setTaskSubmittedOnly] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [selectedApplicant, setSelectedApplicant] = useState<Applicant | null>(null);
   const [showAdminsModal, setShowAdminsModal] = useState(false);
@@ -580,6 +581,15 @@ export default function RecruitmentDashboard({
       result = result.filter((a) => a.branch === branchFilter);
     }
 
+    // Task submitted filter
+    if (taskSubmittedOnly) {
+      result = result.filter((a) =>
+        taskSubmissionsByKey.has(
+          `${a.department}:${a.reg_no.trim().toUpperCase()}`
+        )
+      );
+    }
+
     // Search query
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
@@ -606,7 +616,14 @@ export default function RecruitmentDashboard({
     }
 
     return result;
-  }, [applicants, statusFilter, branchFilter, searchQuery]);
+  }, [
+    applicants,
+    statusFilter,
+    branchFilter,
+    taskSubmittedOnly,
+    taskSubmissionsByKey,
+    searchQuery,
+  ]);
 
   // Dynamically extract and normalize all portfolio and profile links
   const portfolioLinks = useMemo(() => {
@@ -1453,6 +1470,26 @@ export default function RecruitmentDashboard({
                 ))}
               </select>
             )}
+
+            {/* Task Submitted Filter */}
+            <button
+              type="button"
+              onClick={() => setTaskSubmittedOnly((prev) => !prev)}
+              aria-pressed={taskSubmittedOnly}
+              className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 border-2 rounded-[8px] px-3 py-1.5 text-xs font-bold uppercase tracking-wide transition-all cursor-pointer whitespace-nowrap ${
+                taskSubmittedOnly
+                  ? dark
+                    ? "border-[#5878AF] bg-[#5878AF] text-white shadow-[2px_2px_0px_#020617]"
+                    : "border-black bg-black text-white shadow-[2px_2px_0px_#000]"
+                  : dark
+                  ? "border-slate-600 bg-slate-900 text-slate-100 hover:bg-slate-800 shadow-[2px_2px_0px_#020617]"
+                  : "border-black bg-white text-black hover:bg-slate-100 shadow-[2px_2px_0px_#000]"
+              }`}
+              style={{ fontFamily: "var(--font-bebas)", fontSize: "0.85rem" }}
+            >
+              <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+              Task Submitted
+            </button>
           </div>
         </div>
       </div>
@@ -1621,16 +1658,17 @@ export default function RecruitmentDashboard({
                         No Applicants Found
                       </h3>
                       <p className={`text-xs font-medium ${dark ? "text-slate-400" : "text-slate-500"}`}>
-                        {searchQuery || statusFilter !== "ALL"
+                        {searchQuery || statusFilter !== "ALL" || branchFilter !== "ALL" || taskSubmittedOnly
                           ? "Try clearing your filters or search keywords."
                           : "No candidate applications have been recorded in the database yet."}
                       </p>
-                      {(searchQuery || statusFilter !== "ALL") && (
+                      {(searchQuery || statusFilter !== "ALL" || branchFilter !== "ALL" || taskSubmittedOnly) && (
                         <button
                           onClick={() => {
                             setSearchQuery("");
                             setStatusFilter("ALL");
                             setBranchFilter("ALL");
+                            setTaskSubmittedOnly(false);
                           }}
                           className={`mt-3 px-3 py-1.5 border-2 rounded-[6px] font-bold text-xs uppercase tracking-wider cursor-pointer ${
                             dark

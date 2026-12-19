@@ -2,13 +2,12 @@ const fetch = require("node-fetch");
 
 // Email sending packages and config. ********
 const nodemailer = require("nodemailer");
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
 
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    user: "codechef.vitcc@gmail.com",
-    pass: "eguq lcud nyfp zdmm",
+    user: process.env.GMAIL_USER || "",
+    pass: process.env.GMAIL_APP_PASSWORD || "",
   },
 });
 // *****************************************
@@ -20,12 +19,11 @@ const transporter = nodemailer.createTransport({
 const sanityClient = require("@sanity/client");
 
 const client = sanityClient.createClient({
-  projectId: "2e6x5erf",
-  dataset: "production",
+  projectId: process.env.SANITY_PROJECT_ID || "2e6x5erf",
+  dataset: process.env.SANITY_DATASET || "production",
   apiVersion: "2022-02-01",
   useCdn: true,
-  token:
-    "skiwXyd1N4dGbQr3p1GK1d6eENBeWgFLX6DjppkobW3bX8npVtgjnFNKhNbYlydDH3U8EKUxHBRoiU9ROcf8fxzf0XHgZLyCMrHTz6HEAfwmigvqPxnZvTtLlOCFIW5YIiGydFRrsdbPa58XedlykSoRNN35sQEOq1vhC3NbyibJRdvVV1nR",
+  token: process.env.SANITY_API_TOKEN || "",
 });
 
 async function getSheetLinks() {
